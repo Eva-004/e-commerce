@@ -8,7 +8,7 @@ export const api = {
         }
         return res.json();
     },
-    post: async (endpoint: string, data: unknown) => {
+    post: async <T> (endpoint: string, data: unknown): Promise<T> => {
         const res = await fetch(`${API_URL}${endpoint}`, {
             method: "POST",
             headers: {

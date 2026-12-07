@@ -1,6 +1,6 @@
 
 import { api } from "@/lib/api";
-import { ProductsResponse } from "@/types/product";
+import { Product, ProductsResponse } from "@/types/product";
 
  export interface ProductParams {
   search?: string;
@@ -32,4 +32,8 @@ export const getProducts = (params: ProductParams = {}) => {
 
 export const getCategories = () => {
   return api.get<string[]>("/products/category-list");
+};
+
+export const getProduct = (id: string) => {
+  return api.get<Product>(`/products/${id}`);
 };
