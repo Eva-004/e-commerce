@@ -10,15 +10,6 @@ const Footer = () => {
           E-Commerce
         </Link>
 
-        <div className="flex gap-6 text-sm text-gray-600">
-          <Link href="/" className="hover:text-blue-600">
-            Home
-          </Link>
-          <Link href="/products" className="hover:text-blue-600">
-            Products
-          </Link>
-        </div>
-
         <div className="flex gap-5 text-gray-600">
           <a href="#" aria-label="Facebook" className="hover:text-blue-600">
             <FaFacebookF />

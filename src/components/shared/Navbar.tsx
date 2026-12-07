@@ -9,7 +9,7 @@ const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <nav className=" bg-slate-100 shadow-xl">
+    <nav className=" bg-white shadow-sm">
       <div className="mx-auto flex w-11/12 items-center justify-between px-4 py-4">
         <Link href="/" className="text-2xl font-bold text-gray-900">
           E-Commerce
