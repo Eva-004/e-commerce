@@ -21,7 +21,7 @@ export const api = {
         }
         return res.json();
     },
-    put: async (endpoint: string, data: unknown) => {
+    put: async <T> (endpoint: string, data: unknown): Promise<T> => {
         const res = await fetch(`${API_URL}${endpoint}`, {
             method: "PUT",
             headers: {

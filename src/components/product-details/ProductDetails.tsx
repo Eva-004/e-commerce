@@ -2,26 +2,33 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Star, Minus, Plus } from "lucide-react";
 import { Product } from "@/types/product";
 import { addToCart } from "@/lib/queries/cart-queries";
 import VariantSelector from "./VariantSelector";
 import { Button } from "@/components/ui/button";
 import { toast } from "react-toastify";
+import { useRouter } from "next/navigation";
+import { Cart } from "@/types/cart";
 
 interface ProductProps {
     product: Product;
 }
 
-export default function ProductDetails({ product}: ProductProps) {
+export default function ProductDetails({ product }: ProductProps) {
+    const queryClient = useQueryClient();
+    const router = useRouter();
+
     const [variant, setVariant] = useState("Standard");
     const [quantity, setQuantity] = useState(1);
 
     const mutation = useMutation({
         mutationFn: addToCart,
-        onSuccess: () => {
-            toast.success("Product added to cart!");
+
+        onSuccess: (cart: Cart) => {
+            queryClient.setQueryData(["cart", 1], cart);
+            router.push("/cart");
         },
         onError: () => {
             toast.error("Failed to add product to cart.");
