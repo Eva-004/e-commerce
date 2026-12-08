@@ -1,8 +1,12 @@
 "use client";
 
-import { useForm } from "react-hook-form";
+import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckoutFormValues, checkoutSchema } from "../schemas/checkoutSchema";
+import ContactShipping from "./ContactShipping";
+import BillingAddress from "./BillingAddress";
+import DeliveryMethod from "./DeliveryMethod";
+import TermsCheckbox from "./TermsCheckbox";
 
 const CheckoutForm = () => {
     const form = useForm<CheckoutFormValues>({
@@ -46,29 +50,32 @@ const CheckoutForm = () => {
         console.log(data);
     };
     return (
-        <form onSubmit={handleSubmit(onSubmit)}>
-            <div>
-                <label htmlFor="email">Email Address</label>
+        <FormProvider {...form}>
+            <form
+                onSubmit={form.handleSubmit(onSubmit)}
+                className="mx-auto max-w-2xl space-y-8 rounded-xl border p-6"
+                noValidate
+            >
+                <h1 className="text-2xl font-bold">
+                    Checkout
+                </h1>
 
-                <input
-                    id="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="Enter your email"
-                    aria-invalid={!!errors.email}
-                    aria-describedby="email-error"
-                    {...register("email")}
-                />
+                <ContactShipping />
 
-                {errors.email && (
-                    <p id="email-error" role="alert">
-                        {errors.email.message}
-                    </p>
-                )}
-            </div>
+                <BillingAddress />
 
-            <button type="submit">Validate Email</button>
-        </form>
+                <DeliveryMethod />
+
+                <TermsCheckbox />
+
+                <button
+                    type="submit"
+                    className="w-full rounded-md bg-primary px-4 py-3 text-primary-foreground"
+                >
+                    Continue
+                </button>
+            </form>
+        </FormProvider>
     );
 };
 
