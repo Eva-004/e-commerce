@@ -1,82 +1,170 @@
+
 "use client";
 
-import { FormProvider, useForm } from "react-hook-form";
+import { useState } from "react";
+
+import {
+  useForm,
+  FormProvider,
+  type FieldPath,
+} from "react-hook-form";
+
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckoutFormValues, checkoutSchema } from "../schemas/checkoutSchema";
+
+
 import ContactShipping from "./ContactShipping";
 import BillingAddress from "./BillingAddress";
 import DeliveryMethod from "./DeliveryMethod";
 import TermsCheckbox from "./TermsCheckbox";
+import CheckoutSteps from "./CheckoutSteps";
+import OrderReview from "./OrderReview";
+import { CheckoutFormValues, checkoutSchema } from "../schemas/checkoutSchema";
 
-const CheckoutForm = () => {
-    const form = useForm<CheckoutFormValues>({
-        resolver: zodResolver(checkoutSchema),
-        mode: "onTouched",
-        shouldFocusError: true,
+const stepFields: FieldPath<CheckoutFormValues>[][] = [
+  [
+    "email",
+    "phone",
+    "fullName",
+    "addressLine1",
+    "addressLine2",
+    "city",
+    "postalCode",
+    "country",
+    "billingSameAsShipping",
+    "billingAddress.fullName",
+    "billingAddress.addressLine1",
+    "billingAddress.city",
+    "billingAddress.postalCode",
+    "billingAddress.country",
+  ],
+  ["deliveryMethod"],
+];
 
-        defaultValues: {
-            email: "",
-            phone: "",
+export default function CheckoutForm() {
+  const [step, setStep] = useState(1);
 
-            fullName: "",
-            addressLine1: "",
-            addressLine2: "",
-            city: "",
-            postalCode: "",
-            country: "Bangladesh",
+  const form = useForm<CheckoutFormValues>({
+    resolver: zodResolver(checkoutSchema),
+    mode: "onTouched",
+    shouldFocusError: true,
+    shouldUnregister: false,
 
-            deliveryMethod: "standard",
+    defaultValues: {
+      email: "",
+      phone: "",
+      fullName: "",
+      addressLine1: "",
+      addressLine2: "",
+      city: "",
+      postalCode: "",
+      country: "Bangladesh",
+      deliveryMethod: "standard",
+      billingSameAsShipping: true,
+      billingAddress: {
+        fullName: "",
+        addressLine1: "",
+        addressLine2: "",
+        city: "",
+        postalCode: "",
+        country: "",
+      },
+      acceptTerms: false,
+    },
+  });
 
-            billingSameAsShipping: true,
-
-            billingAddress: {
-                fullName: "",
-                addressLine1: "",
-                addressLine2: "",
-                city: "",
-                postalCode: "",
-                country: "",
-            },
-
-            acceptTerms: false,
-        },
-    });
-    const {
-        register,
-        handleSubmit,
-        formState: { errors } } = form;
-
-    const onSubmit = (data: CheckoutFormValues) => {
-        console.log(data);
-    };
-    return (
-        <FormProvider {...form}>
-            <form
-                onSubmit={form.handleSubmit(onSubmit)}
-                className="mx-auto max-w-2xl space-y-8 rounded-xl border p-6"
-                noValidate
-            >
-                <h1 className="text-2xl font-bold">
-                    Checkout
-                </h1>
-
-                <ContactShipping />
-
-                <BillingAddress />
-
-                <DeliveryMethod />
-
-                <TermsCheckbox />
-
-                <button
-                    type="submit"
-                    className="w-full rounded-md bg-primary px-4 py-3 text-primary-foreground"
-                >
-                    Continue
-                </button>
-            </form>
-        </FormProvider>
+  const onNext = async () => {
+    const isValid = await form.trigger(
+      stepFields[step - 1],
+      { shouldFocus: true }
     );
-};
 
-export default CheckoutForm;
+    if (isValid) {
+      setStep((current) => current + 1);
+    }
+  };
+
+  const onSubmit = (data: CheckoutFormValues) => {
+    console.log("Final checkout data:", data);
+  };
+
+  return (
+    <FormProvider {...form}>
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        onKeyDown={(event) => {
+          if (
+            event.key === "Enter" &&
+            event.target instanceof HTMLInputElement &&
+            step < 3
+          ) {
+            event.preventDefault();
+            void onNext();
+          }
+        }}
+        className="mx-auto max-w-2xl space-y-8 rounded-xl border p-6"
+        noValidate
+      >
+        <div>
+          <h1 className="text-2xl font-bold">
+            Checkout
+          </h1>
+
+          <p className="mt-1 text-sm text-muted-foreground">
+            Complete your information to place your order.
+          </p>
+        </div>
+
+        <CheckoutSteps currentStep={step} />
+
+        {step === 1 && (
+          <>
+            <ContactShipping />
+            <BillingAddress />
+          </>
+        )}
+
+        {step === 2 && <DeliveryMethod />}
+
+        {step === 3 && (
+          <>
+            <OrderReview
+              onEditContact={() => setStep(1)}
+              onEditDelivery={() => setStep(2)}
+            />
+
+            <TermsCheckbox />
+          </>
+        )}
+
+        <div className="flex justify-between gap-3 border-t pt-5">
+          <button
+            type="button"
+            disabled={step === 1}
+            onClick={() => setStep((current) => current - 1)}
+            className="rounded-md border px-5 py-2 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Back
+          </button>
+
+          {step < 3 ? (
+            <button
+              type="button"
+              onClick={onNext}
+              className="rounded-md bg-primary px-5 py-2 text-primary-foreground"
+            >
+              Next
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={form.formState.isSubmitting}
+              className="rounded-md bg-primary px-5 py-2 text-primary-foreground disabled:opacity-50"
+            >
+              Pay
+            </button>
+          )}
+        </div>
+      </form>
+    </FormProvider>
+  );
+}
