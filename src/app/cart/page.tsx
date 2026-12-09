@@ -4,6 +4,8 @@
 import { useCart, useUpdateCart } from "@/hooks/use-cart";
 import CartItem from "@/components/cart/CartItem";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 export default function CartPage() {
   const { data: cart, isLoading, isError } = useCart();
@@ -87,6 +89,11 @@ export default function CartPage() {
               <span>Total</span>
               <span>${cart.discountedTotal.toFixed(2)}</span>
             </div>
+            <Button  className="w-full">
+              <Link href="/checkout">
+                Checkout
+              </Link>
+            </Button>
           </CardContent>
         </Card>
       </div>
