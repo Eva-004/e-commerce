@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
     useForm,
@@ -10,8 +10,6 @@ import {
 } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-
-
 import ContactShipping from "./ContactShipping";
 import BillingAddress from "./BillingAddress";
 import DeliveryMethod from "./DeliveryMethod";
@@ -22,6 +20,7 @@ import { CheckoutFormValues, checkoutSchema } from "../schemas/checkoutSchema";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/hooks/use-cart";
 import { useCheckout } from "../api/use-checkout";
+import { useQueryClient } from "@tanstack/react-query";
 
 const stepFields: FieldPath<CheckoutFormValues>[][] = [
     [
@@ -45,10 +44,11 @@ const stepFields: FieldPath<CheckoutFormValues>[][] = [
 
 export default function CheckoutForm() {
     const router = useRouter();
-
+    const queryClient = useQueryClient();
     const { data: cart } = useCart();
     const checkoutMutation = useCheckout();
     const [step, setStep] = useState(1);
+    const isSubmittingRef = useRef(false);
 
     const form = useForm<CheckoutFormValues>({
         resolver: zodResolver(checkoutSchema),
@@ -91,9 +91,15 @@ export default function CheckoutForm() {
     };
 
     const onSubmit = async (data: CheckoutFormValues) => {
-        if (!cart || !cart.products.length) {
+        if (
+            isSubmittingRef.current ||
+            !cart ||
+            !cart.products.length
+        ) {
             return;
         }
+
+        isSubmittingRef.current = true;
 
         try {
             const result = await checkoutMutation.mutateAsync({
@@ -104,16 +110,24 @@ export default function CheckoutForm() {
                 })),
             });
 
-            console.log("Checkout response:", result);
+            queryClient.setQueryData(["cart", 1], null);
+
+            form.reset();
+
+            router.replace(`/order-confirmation/${result.id}`);
         } catch (error) {
             console.error("Checkout failed:", error);
+        } finally {
+            isSubmittingRef.current = false;
         }
     };
-
+    const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+        void form.handleSubmit(onSubmit)(event);
+    };
     return (
         <FormProvider {...form}>
             <form
-                onSubmit={form.handleSubmit(onSubmit)}
+                onSubmit={handleFormSubmit}
                 onKeyDown={(event) => {
                     if (
                         event.key === "Enter" &&
@@ -191,7 +205,9 @@ export default function CheckoutForm() {
                             }
                             className="rounded-md bg-primary px-5 py-2 text-primary-foreground disabled:opacity-50"
                         >
-                            {checkoutMutation.isPending ? "Processing..." : "Pay"}
+                            {checkoutMutation.isPending
+                                ? "Placing order..."
+                                : "Pay"}
                         </button>
                     )}
                 </div>
